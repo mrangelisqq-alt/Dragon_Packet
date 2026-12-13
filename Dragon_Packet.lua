@@ -706,7 +706,7 @@ infoLabel.Name = "Info"
 infoLabel.Size = UDim2.new(1, -150, 0, 28)
 infoLabel.Position = UDim2.fromOffset(52, 7)
 infoLabel.BackgroundTransparency = 1
-infoLabel.Text = "DRAGON HUB"
+infoLabel.Text = "MYRKA HUB"
 infoLabel.Font = Enum.Font.GothamBold
 infoLabel.TextSize = 14
 infoLabel.TextColor3 = C.white
@@ -764,7 +764,7 @@ local smoothFill = 0
 
 RunService.RenderStepped:Connect(function(dt)
 	if StealBar.Visible and _G.VYNXPacketGen == GEN then
-		infoLabel.Text = "DRAGON HUB"
+		infoLabel.Text = "MYRKA HUB"
 
 		local target = math.clamp(normalStealProgress, 0, 1)
 		if stealBarForce then target = stealBarForce end
@@ -972,7 +972,7 @@ local function createPacketLagGUI()
 	title.Size = UDim2.new(1, -78, 0, IS_MOBILE and 14 or 16)
 	title.Position = UDim2.new(0, 12, 0, IS_MOBILE and 5 or 6)
 	title.BackgroundTransparency = 1
-	title.Text = "DRAGON PACKET"
+	title.Text = "MYRKA PACKET"
 	title.TextColor3 = C.white
 	title.Font = Enum.Font.GothamBlack
 	title.TextSize = IS_MOBILE and 10 or 11
@@ -985,7 +985,7 @@ local function createPacketLagGUI()
 	sub.Size = UDim2.new(1, -78, 0, 11)
 	sub.Position = UDim2.new(0, 12, 0, IS_MOBILE and 19 or 22)
 	sub.BackgroundTransparency = 1
-	sub.Text = "discord.gg/dragonhub"
+	sub.Text = ""
 	sub.TextColor3 = C.textMuted
 	sub.Font = Enum.Font.GothamBold
 	sub.TextSize = IS_MOBILE and 7 or 8
@@ -1597,7 +1597,7 @@ local function createPacketLagGUI()
 	end
 
 	updateUI()
-	print("[DRAGON] Packet Lagger loaded  |  gen=" .. tostring(GEN) .. "  parent=" .. tostring(bg.Parent and bg.Parent.Name))
+	print("[MYRKA Nigga] Packet Lagger loaded  |  gen=" .. tostring(GEN) .. "  parent=" .. tostring(bg.Parent and bg.Parent.Name))
 end
 
 createPacketLagGUI()
