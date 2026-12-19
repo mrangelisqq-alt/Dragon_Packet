@@ -6,6 +6,7 @@
   • Packet-lag engine + CFrame Walk + Auto Steal
   • Config save / load
   • Ported-style UI protection (gethui / CoreGui wipe / gen guard)
+  • Smaller menu + steal bar on phones (UI_SCALE / BAR_SCALE)
 ]]
 
 local Services = {
@@ -150,6 +151,10 @@ end
 ----------------------------------------------------------------
 local CONFIG_FILE = "scarletcc.json"
 local IS_MOBILE = UIS.TouchEnabled and not UIS.KeyboardEnabled
+
+-- Phone sizes: 1 = old size, smaller number = smaller menu
+local UI_SCALE  = IS_MOBILE and 0.8  or 1   -- main menu
+local BAR_SCALE = IS_MOBILE and 0.65 or 1   -- steal bar
 
 local DEFAULTS = {
 	Enabled       = false,
@@ -664,7 +669,7 @@ local barStartPos
 if Config.BarPosX and Config.BarPosY then
 	barStartPos = UDim2.fromOffset(Config.BarPosX, Config.BarPosY)
 else
-	barStartPos = UDim2.new(0.5, -BAR_W/2, 0, 16)
+	barStartPos = UDim2.new(0.5, -(BAR_W * BAR_SCALE) / 2, 0, 10)
 end
 
 local StealBar = Instance.new("Frame")
@@ -679,9 +684,13 @@ StealBar.Parent = StealBarGui
 guiCorner(StealBar, 14)
 guiStroke(StealBar, Color3.fromRGB(192, 200, 210), 1.6, 0.15)
 
+local barScale = Instance.new("UIScale")
+barScale.Scale = BAR_SCALE
+barScale.Parent = StealBar
+
 local avatarImg = Instance.new("ImageLabel")
 avatarImg.Name = "Avatar"
-avatarImg.Size = UDim2.fromOffset(30, 30)
+avatarImg.Size = UDim2.fromOffset(15, 15)
 avatarImg.Position = UDim2.fromOffset(14, 8)
 avatarImg.BackgroundColor3 = C.card
 avatarImg.BorderSizePixel = 0
@@ -706,7 +715,7 @@ infoLabel.Name = "Info"
 infoLabel.Size = UDim2.new(1, -150, 0, 28)
 infoLabel.Position = UDim2.fromOffset(52, 7)
 infoLabel.BackgroundTransparency = 1
-infoLabel.Text = "MYRKA HUB"
+infoLabel.Text = "Пакет АТБ"
 infoLabel.Font = Enum.Font.GothamBold
 infoLabel.TextSize = 14
 infoLabel.TextColor3 = C.white
@@ -764,7 +773,7 @@ local smoothFill = 0
 
 RunService.RenderStepped:Connect(function(dt)
 	if StealBar.Visible and _G.VYNXPacketGen == GEN then
-		infoLabel.Text = "MYRKA HUB"
+		infoLabel.Text = "Пакет АТБ"
 
 		local target = math.clamp(normalStealProgress, 0, 1)
 		if stealBarForce then target = stealBarForce end
@@ -944,7 +953,7 @@ local function createPacketLagGUI()
 	if Config.PosX and Config.PosY then
 		main.Position = UDim2.fromOffset(Config.PosX, Config.PosY)
 	else
-		main.Position = UDim2.new(1, -(FULL_W + 18), 0.5, -FULL_H / 2)
+		main.Position = UDim2.new(1, -(FULL_W * UI_SCALE + 12), 0.5, -(FULL_H * UI_SCALE) / 2)
 	end
 	main.BackgroundColor3 = C.bgDark
 	main.BorderSizePixel = 0
@@ -953,6 +962,10 @@ local function createPacketLagGUI()
 	main.Parent = bg
 	guiCorner(main, IS_MOBILE and 12 or 14)
 	guiStroke(main, C.stroke, 1.2, 0.25)
+
+	local mainScale = Instance.new("UIScale")
+	mainScale.Scale = UI_SCALE
+	mainScale.Parent = main
 
 	----------------------------------------------------------------
 	-- Header
@@ -972,7 +985,7 @@ local function createPacketLagGUI()
 	title.Size = UDim2.new(1, -78, 0, IS_MOBILE and 14 or 16)
 	title.Position = UDim2.new(0, 12, 0, IS_MOBILE and 5 or 6)
 	title.BackgroundTransparency = 1
-	title.Text = "MYRKA PACKET"
+	title.Text = "Пакет АТБ"
 	title.TextColor3 = C.white
 	title.Font = Enum.Font.GothamBlack
 	title.TextSize = IS_MOBILE and 10 or 11
@@ -1597,7 +1610,7 @@ local function createPacketLagGUI()
 	end
 
 	updateUI()
-	print("[MYRKA Nigga] Packet Lagger loaded  |  gen=" .. tostring(GEN) .. "  parent=" .. tostring(bg.Parent and bg.Parent.Name))
+	print("[АТБ Nigga] Packet Lagger loaded  |  gen=" .. tostring(GEN) .. "  parent=" .. tostring(bg.Parent and bg.Parent.Name))
 end
 
 createPacketLagGUI()
