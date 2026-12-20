@@ -1,41 +1,28 @@
 --[[
-  DRAGON PACKET LAGGER
+  AUTO STEAL
   LocalScript → StarterPlayerScripts  OR  run as executor script
 
   • Black UI + silver accents / outlines
-  • Packet-lag engine + CFrame Walk + Auto Steal
-  • Config save / load
-  • Ported-style UI protection (gethui / CoreGui wipe / gen guard)
+  • Auto Steal only (packet lag / CFrame walk removed)
+  • Steal bar + small menu, config save / load
   • Smaller menu + steal bar on phones (UI_SCALE / BAR_SCALE)
 ]]
 
-local Services = {
-	Players           = game:GetService("Players"),
-	UIS               = game:GetService("UserInputService"),
-	RunService        = game:GetService("RunService"),
-	TweenService      = game:GetService("TweenService"),
-	HttpService       = game:GetService("HttpService"),
-	ReplicatedStorage = game:GetService("ReplicatedStorage"),
-	SoundService      = game:GetService("SoundService"),
-	Stats             = game:GetService("Stats"),
-	CoreGui           = game:GetService("CoreGui"),
-}
-
-local Players           = Services.Players
-local UIS               = Services.UIS
-local RunService        = Services.RunService
-local TweenService      = Services.TweenService
-local HttpService       = Services.HttpService
-local ReplicatedStorage = Services.ReplicatedStorage
-local SoundService      = Services.SoundService
-local Stats             = Services.Stats
-local CoreGui           = Services.CoreGui
+local Players           = game:GetService("Players")
+local UIS               = game:GetService("UserInputService")
+local RunService        = game:GetService("RunService")
+local TweenService      = game:GetService("TweenService")
+local HttpService       = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService      = game:GetService("SoundService")
+local CoreGui           = game:GetService("CoreGui")
 
 local LP = Players.LocalPlayer
 local PlayerGui = LP:WaitForChild("PlayerGui", 10)
 
 ----------------------------------------------------------------
--- Generation guard + cleanup (Ported style)
+-- Generation guard + cleanup
+-- (same global as the old script, so an old copy still running gets stopped)
 ----------------------------------------------------------------
 _G.VYNXPacketGen = (_G.VYNXPacketGen or 0) + 1
 local GEN = _G.VYNXPacketGen
@@ -83,8 +70,8 @@ wipeOld()
 local C = {
 	white      = Color3.fromRGB(245, 248, 255),
 	purple     = Color3.fromRGB(192, 200, 210),   -- silver (main accent / ON)
-	purpleLite = Color3.fromRGB(220, 225, 235),  -- light silver
-	purpleDeep = Color3.fromRGB(140, 150, 165),  -- deep silver
+	purpleLite = Color3.fromRGB(220, 225, 235),
+	purpleDeep = Color3.fromRGB(140, 150, 165),
 	text       = Color3.fromRGB(240, 244, 250),
 	textDim    = Color3.fromRGB(170, 180, 195),
 	textMuted  = Color3.fromRGB(120, 130, 145),
@@ -92,9 +79,8 @@ local C = {
 	red        = Color3.fromRGB(255, 91, 130),
 	card       = Color3.fromRGB(18, 18, 22),
 	chip       = Color3.fromRGB(30, 30, 36),
-	bgDark     = Color3.fromRGB(0, 0, 0),         -- solid black
-	stroke     = Color3.fromRGB(192, 200, 210),  -- silver outline
-	offBg      = Color3.fromRGB(40, 40, 48),
+	bgDark     = Color3.fromRGB(0, 0, 0),
+	stroke     = Color3.fromRGB(192, 200, 210),
 }
 
 ----------------------------------------------------------------
@@ -127,47 +113,22 @@ local function tween(obj, props, time, style, dir)
 	return t
 end
 
-local KEY_DISPLAY_ALIASES = {
-	ButtonA = "A", ButtonB = "B", ButtonX = "X", ButtonY = "Y",
-	ButtonR1 = "RB", ButtonR2 = "RT", ButtonL1 = "LB", ButtonL2 = "LT",
-	DPadUp = "D↑", DPadDown = "D↓", DPadLeft = "D←", DPadRight = "D→",
-	ButtonStart = "▶", ButtonSelect = "◀", ButtonR3 = "RS", ButtonL3 = "LS",
-	CapsLock = "CapsLock",
-	LeftControl = "Ctrl", RightControl = "Ctrl",
-	LeftAlt = "Alt", RightAlt = "Alt",
-	LeftShift = "L-Shift", RightShift = "R-Shift",
-	Return = "Enter", Backspace = "Bksp", Space = "Space",
-}
-
-local function prettyKeyName(keyCode)
-	if typeof(keyCode) == "EnumItem" then
-		return KEY_DISPLAY_ALIASES[keyCode.Name] or keyCode.Name
-	end
-	return KEY_DISPLAY_ALIASES[tostring(keyCode)] or tostring(keyCode)
-end
-
 ----------------------------------------------------------------
--- Config (Scarlet style)
+-- Config
 ----------------------------------------------------------------
 local CONFIG_FILE = "scarletcc.json"
 local IS_MOBILE = UIS.TouchEnabled and not UIS.KeyboardEnabled
 
--- Phone sizes: 1 = old size, smaller number = smaller menu
+-- Phone sizes: 1 = full size, smaller number = smaller menu
 local UI_SCALE  = IS_MOBILE and 0.8  or 1   -- main menu
 local BAR_SCALE = IS_MOBILE and 0.65 or 1   -- steal bar
 
 local DEFAULTS = {
-	Enabled       = false,
-	Power         = 10000,
-	PosX          = nil,
-	PosY          = nil,
-	Keybind       = "G",
-	CFrameOn      = false,
-	CFrameStuds   = 8,
-	CFrameDelay   = 0.1,
-	AutoStealOn   = false,
-	BarPosX       = nil,
-	BarPosY       = nil,
+	PosX        = nil,
+	PosY        = nil,
+	AutoStealOn = false,
+	BarPosX     = nil,
+	BarPosY     = nil,
 }
 
 local canSave = (typeof(writefile) == "function") and (typeof(readfile) == "function")
@@ -203,14 +164,7 @@ end
 
 loadConfig()
 
--- sanitize
-Config.Power = math.clamp(math.floor(tonumber(Config.Power) or DEFAULTS.Power), 1, 100000)
-Config.Enabled = Config.Enabled == true
-Config.CFrameOn = Config.CFrameOn == true
 Config.AutoStealOn = Config.AutoStealOn == true
-if type(Config.Keybind) ~= "string" or Config.Keybind == "" then Config.Keybind = DEFAULTS.Keybind end
-if type(Config.CFrameStuds) ~= "number" then Config.CFrameStuds = DEFAULTS.CFrameStuds end
-if type(Config.CFrameDelay) ~= "number" then Config.CFrameDelay = DEFAULTS.CFrameDelay end
 if type(Config.PosX) ~= "number" or type(Config.PosY) ~= "number" then
 	Config.PosX, Config.PosY = nil, nil
 end
@@ -219,210 +173,21 @@ if type(Config.BarPosX) ~= "number" or type(Config.BarPosY) ~= "number" then
 end
 
 ----------------------------------------------------------------
--- Keybind capture
+-- Click sound
 ----------------------------------------------------------------
-local KeyListen = { cb = nil, label = nil, active = false }
+local clickSfx = Instance.new("Sound")
+clickSfx.Name = "ScarletClick"
+clickSfx.SoundId = "rbxassetid://9114282417"
+clickSfx.Volume = 0.3
+clickSfx.Parent = SoundService
 
-local function cancelKeyListen()
-	if KeyListen.label then
-		KeyListen.label.BackgroundColor3 = C.chip
-	end
-	KeyListen.cb = nil
-	KeyListen.label = nil
-	KeyListen.active = false
-end
-
-local function startKeyListen(labelBtn, onKeySet)
-	cancelKeyListen()
-	KeyListen.cb = onKeySet
-	KeyListen.label = labelBtn
-	KeyListen.active = true
-	labelBtn.Text = "..."
-	labelBtn.BackgroundColor3 = C.purpleDeep
-	local captureId = labelBtn
-	task.delay(8, function()
-		if KeyListen.label == captureId and KeyListen.active then
-			cancelKeyListen()
-			if labelBtn and labelBtn.Parent then
-				labelBtn.BackgroundColor3 = C.chip
-			end
-		end
-	end)
-end
-
-UIS.InputBegan:Connect(function(input, gameProcessed)
-	if not KeyListen.active or gameProcessed then return end
-	local ut = input.UserInputType
-	if ut ~= Enum.UserInputType.Keyboard
-		and ut ~= Enum.UserInputType.Gamepad1
-		and ut ~= Enum.UserInputType.Gamepad2 then return end
-	local key = input.KeyCode
-	local ignored = {
-		[Enum.KeyCode.Unknown] = true,
-		[Enum.KeyCode.LeftShift] = true,
-		[Enum.KeyCode.RightShift] = true,
-		[Enum.KeyCode.LeftMeta] = true,
-		[Enum.KeyCode.RightMeta] = true,
-		[Enum.KeyCode.Tab] = true,
-	}
-	if ignored[key] and key ~= Enum.KeyCode.CapsLock then return end
-	if key == Enum.KeyCode.Escape then
-		cancelKeyListen()
-		return
-	end
-	local cb = KeyListen.cb
-	local lbl = KeyListen.label
-	cancelKeyListen()
-	if lbl and lbl.Parent then
-		lbl.Text = prettyKeyName(key)
-		lbl.BackgroundColor3 = C.chip
-	end
-	if cb then task.spawn(cb, key) end
-end)
-
-----------------------------------------------------------------
--- SFX (Scarlet)
-----------------------------------------------------------------
-local sfxFolder = Instance.new("Folder")
-sfxFolder.Name = "ScarletSFX"
-sfxFolder.Parent = SoundService
-
-local function makeSfx(name, id, vol, pitch)
-	local s = Instance.new("Sound")
-	s.Name = name
-	s.SoundId = "rbxassetid://" .. tostring(id)
-	s.Volume = vol or 0.4
-	s.PlaybackSpeed = pitch or 1
-	s.Parent = sfxFolder
-	return s
-end
-
-local SFX = {
-	Click   = makeSfx("Click",   9114282417, 0.3, 1.0),
-	Start   = makeSfx("Start",   9114300981, 0.5, 0.9),
-	Stop    = makeSfx("Stop",    9114303932, 0.4, 0.75),
-	Toggle  = makeSfx("Toggle",  9114307441, 0.35, 1.2),
-	Keybind = makeSfx("Keybind", 9114310303, 0.35, 1.6),
-}
-
-local function playSfx(name)
-	local s = SFX[name]
-	if not s then return end
-	s:Stop()
-	s:Play()
+local function playClick()
+	clickSfx:Stop()
+	clickSfx:Play()
 end
 
 ----------------------------------------------------------------
--- Packet Lag Engine (Scarlet)
-----------------------------------------------------------------
-local Event = nil
-local lagging = false
-local lagThread = nil
-
-local function resolveEvent()
-	local ok, net = pcall(function()
-		local pkgs = ReplicatedStorage:WaitForChild("Packages", 5)
-		return pkgs and pkgs:WaitForChild("Net", 5)
-	end)
-	if ok and net then
-		local kids = net:GetChildren()
-		Event = kids[6]
-	end
-end
-
-resolveEvent()
-
-local function clampPower(v)
-	v = tonumber(v)
-	if not v then return Config.Power end
-	return math.clamp(math.floor(v), 1, 100000)
-end
-
-local function intensityFromPower(power)
-	return clampPower(power or Config.Power)
-end
-
-local function startLagging(intensity)
-	if lagging then return end
-	intensity = intensity or intensityFromPower(Config.Power)
-	if not Event then resolveEvent() end
-	if not Event then
-		warn("[VYNX/Scarlet] No Net event found – packet lag unavailable in this game.")
-		return
-	end
-
-	lagging = true
-	playSfx("Start")
-
-	local payload = table.create(intensity, function() end)
-
-	lagThread = task.spawn(function()
-		while lagging and _G.VYNXPacketGen == GEN do
-			for _ = 1, 3 do
-				pcall(function()
-					Event:FireServer(payload)
-				end)
-			end
-			task.wait(0.01)
-		end
-	end)
-end
-
-local function stopLagging()
-	if not lagging then return end
-	lagging = false
-	if lagThread then
-		pcall(task.cancel, lagThread)
-		lagThread = nil
-	end
-	playSfx("Stop")
-end
-
-----------------------------------------------------------------
--- CFrame Walk (Scarlet)
-----------------------------------------------------------------
-local cframeEnabled = Config.CFrameOn
-local cframeStuds   = math.clamp(tonumber(Config.CFrameStuds) or 8, 0.1, 100)
-local cframeDelay   = math.clamp(tonumber(Config.CFrameDelay) or 0.1, 0.01, 2)
-local cframeThread  = nil
-
-local function stopCFrame()
-	if cframeThread then
-		pcall(task.cancel, cframeThread)
-		cframeThread = nil
-	end
-end
-
-local function startCFrame()
-	stopCFrame()
-	cframeThread = task.spawn(function()
-		while cframeEnabled and lagging and _G.VYNXPacketGen == GEN do
-			local char = LP.Character
-			local hum = char and char:FindFirstChildOfClass("Humanoid")
-			local root = char and char:FindFirstChild("HumanoidRootPart")
-			if hum and root and hum.Health > 0 then
-				local dir = hum.MoveDirection
-				if dir.Magnitude >= 0.05 then
-					pcall(function()
-						root.CFrame = root.CFrame + dir.Unit * cframeStuds
-					end)
-				end
-			end
-			task.wait(cframeDelay)
-		end
-	end)
-end
-
-local function refreshCFrameState()
-	if cframeEnabled and lagging then
-		startCFrame()
-	else
-		stopCFrame()
-	end
-end
-
-----------------------------------------------------------------
--- Auto Steal (Scarlet MVP)
+-- Auto Steal
 ----------------------------------------------------------------
 local Steal = {
 	AutoStealEnabled = false,
@@ -650,7 +415,7 @@ local function disableGrab()
 end
 
 ----------------------------------------------------------------
--- Steal Bar (restyled to VYNX purple)
+-- Steal Bar
 ----------------------------------------------------------------
 local parentGui = getProtectParent()
 
@@ -715,7 +480,7 @@ infoLabel.Name = "Info"
 infoLabel.Size = UDim2.new(1, -150, 0, 28)
 infoLabel.Position = UDim2.fromOffset(52, 7)
 infoLabel.BackgroundTransparency = 1
-infoLabel.Text = "Пакет АТБ"
+infoLabel.Text = "Auto Steal"
 infoLabel.Font = Enum.Font.GothamBold
 infoLabel.TextSize = 14
 infoLabel.TextColor3 = C.white
@@ -723,14 +488,14 @@ infoLabel.TextXAlignment = Enum.TextXAlignment.Left
 infoLabel.TextYAlignment = Enum.TextYAlignment.Center
 infoLabel.Parent = StealBar
 
-local statusDot = Instance.new("Frame")
-statusDot.Name = "Dot"
-statusDot.Size = UDim2.fromOffset(10, 10)
-statusDot.Position = UDim2.new(1, -88, 0, 13)
-statusDot.BackgroundColor3 = C.green
-statusDot.BorderSizePixel = 0
-statusDot.Parent = StealBar
-guiCorner(statusDot, 6)
+local barDot = Instance.new("Frame")
+barDot.Name = "Dot"
+barDot.Size = UDim2.fromOffset(10, 10)
+barDot.Position = UDim2.new(1, -88, 0, 13)
+barDot.BackgroundColor3 = C.green
+barDot.BorderSizePixel = 0
+barDot.Parent = StealBar
+guiCorner(barDot, 6)
 
 local pctBadge = Instance.new("Frame")
 pctBadge.Name = "PctBadge"
@@ -773,8 +538,6 @@ local smoothFill = 0
 
 RunService.RenderStepped:Connect(function(dt)
 	if StealBar.Visible and _G.VYNXPacketGen == GEN then
-		infoLabel.Text = "Пакет АТБ"
-
 		local target = math.clamp(normalStealProgress, 0, 1)
 		if stealBarForce then target = stealBarForce end
 
@@ -794,11 +557,11 @@ RunService.RenderStepped:Connect(function(dt)
 		pctText.Text = math.floor(smoothFill * 100 + 0.5) .. "%"
 
 		if smoothFill >= 0.99 then
-			statusDot.BackgroundColor3 = C.green
+			barDot.BackgroundColor3 = C.green
 		elseif isStealing then
-			statusDot.BackgroundColor3 = C.green
+			barDot.BackgroundColor3 = C.green
 		else
-			statusDot.BackgroundColor3 = Color3.fromRGB(60, 180, 90)
+			barDot.BackgroundColor3 = Color3.fromRGB(60, 180, 90)
 		end
 	end
 end)
@@ -841,95 +604,24 @@ local function showStealBar(on)
 end
 
 ----------------------------------------------------------------
--- UI Sizes
+-- Menu sizes
 ----------------------------------------------------------------
 local FULL_W, FULL_H, MINI_W, MINI_H
 if IS_MOBILE then
-	FULL_W, FULL_H = 168, 300
-	MINI_W, MINI_H = 168, 52
+	FULL_W, FULL_H = 168, 84
+	MINI_W, MINI_H = 168, 42
 else
-	FULL_W, FULL_H = 210, 330
-	MINI_W, MINI_H = 210, 68
+	FULL_W, FULL_H = 190, 94
+	MINI_W, MINI_H = 190, 48
 end
 
 ----------------------------------------------------------------
 -- Build GUI
 ----------------------------------------------------------------
-local function createPacketLagGUI()
+local function createGUI()
 	if _G.VYNXPacketGen ~= GEN then return end
 
-	local PLState = {
-		running   = false,
-		collapsed = false,
-	}
-	local PLUI = {}
-
-	local function setEnabled(on)
-		PLState.running = on
-		Config.Enabled = on
-
-		if on then
-			startLagging(intensityFromPower(Config.Power))
-			refreshCFrameState()
-		else
-			stopLagging()
-			stopCFrame()
-		end
-
-		if PLUI.statusDot then
-			tween(PLUI.statusDot, { BackgroundColor3 = on and C.green or C.textMuted }, 0.18)
-		end
-		if PLUI.statusText then
-			PLUI.statusText.Text = on and "ACTIVE" or "IDLE"
-			tween(PLUI.statusText, { TextColor3 = on and C.green or C.textDim }, 0.18)
-		end
-		if PLUI.activateBtn then
-			PLUI.activateBtn.Text = on and "DEACTIVATE" or "ACTIVATE"
-			tween(PLUI.activateBtn, { BackgroundColor3 = on and C.red or C.purple }, 0.18)
-		end
-
-		saveConfig()
-	end
-
-	local function togglePacketLag()
-		setEnabled(not PLState.running)
-	end
-
-	local function updateUI()
-		if PLUI.powerValue then
-			PLUI.powerValue.Text = tostring(Config.Power)
-		end
-		if PLUI.hotkeyBtn then
-			local kc = Enum.KeyCode[Config.Keybind] or Enum.KeyCode.G
-			PLUI.hotkeyBtn.Text = prettyKeyName(kc)
-		end
-		if PLUI.cfStudsBox then
-			PLUI.cfStudsBox.Text = tostring(cframeStuds)
-		end
-		if PLUI.cfDelayBox then
-			PLUI.cfDelayBox.Text = tostring(cframeDelay)
-		end
-		if PLUI.cfToggle then
-			local on = cframeEnabled
-			tween(PLUI.cfToggle, { BackgroundColor3 = on and C.purple or C.chip }, 0.12)
-			if PLUI.cfToggleText then
-				PLUI.cfToggleText.Text = on and "ON" or "OFF"
-				PLUI.cfToggleText.TextColor3 = on and Color3.fromRGB(20, 22, 28) or C.textDim
-			end
-		end
-		if PLUI.stealToggle then
-			local on = Steal.AutoStealEnabled
-			tween(PLUI.stealToggle, { BackgroundColor3 = on and C.purple or C.chip }, 0.12)
-			if PLUI.stealToggleText then
-				PLUI.stealToggleText.Text = on and "ON" or "OFF"
-				PLUI.stealToggleText.TextColor3 = on and Color3.fromRGB(20, 22, 28) or C.textDim
-			end
-		end
-	end
-
-	----------------------------------------------------------------
-	-- Root ScreenGui
-	----------------------------------------------------------------
+	local collapsed = false
 	local protectParent = getProtectParent()
 
 	local bg = Instance.new("ScreenGui")
@@ -944,9 +636,7 @@ local function createPacketLagGUI()
 		bg.Parent = PlayerGui
 	end
 
-	----------------------------------------------------------------
-	-- Main Window
-	----------------------------------------------------------------
+	-- Main window
 	local main = Instance.new("Frame")
 	main.Name = "MainWindow"
 	main.Size = UDim2.fromOffset(FULL_W, FULL_H)
@@ -967,9 +657,7 @@ local function createPacketLagGUI()
 	mainScale.Scale = UI_SCALE
 	mainScale.Parent = main
 
-	----------------------------------------------------------------
 	-- Header
-	----------------------------------------------------------------
 	local header = Instance.new("TextButton")
 	header.Name = "HeaderBar"
 	header.Size = UDim2.new(1, 0, 0, IS_MOBILE and 34 or 38)
@@ -982,35 +670,21 @@ local function createPacketLagGUI()
 
 	local title = Instance.new("TextLabel")
 	title.Name = "TitleLabel"
-	title.Size = UDim2.new(1, -78, 0, IS_MOBILE and 14 or 16)
-	title.Position = UDim2.new(0, 12, 0, IS_MOBILE and 5 or 6)
+	title.Size = UDim2.new(1, -78, 1, 0)
+	title.Position = UDim2.new(0, 12, 0, 0)
 	title.BackgroundTransparency = 1
-	title.Text = "Пакет АТБ"
+	title.Text = "Auto Steal"
 	title.TextColor3 = C.white
 	title.Font = Enum.Font.GothamBlack
-	title.TextSize = IS_MOBILE and 10 or 11
+	title.TextSize = IS_MOBILE and 11 or 12
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.ZIndex = 6
 	title.Parent = header
 
-	local sub = Instance.new("TextLabel")
-	sub.Name = "SubtitleLabel"
-	sub.Size = UDim2.new(1, -78, 0, 11)
-	sub.Position = UDim2.new(0, 12, 0, IS_MOBILE and 19 or 22)
-	sub.BackgroundTransparency = 1
-	sub.Text = ""
-	sub.TextColor3 = C.textMuted
-	sub.Font = Enum.Font.GothamBold
-	sub.TextSize = IS_MOBILE and 7 or 8
-	sub.TextXAlignment = Enum.TextXAlignment.Left
-	sub.ZIndex = 6
-	sub.Parent = header
-
-	-- Status pill (smaller so Discord text stays visible)
 	local statusPill = Instance.new("Frame")
 	statusPill.Name = "StatusPill"
 	statusPill.Size = UDim2.fromOffset(IS_MOBILE and 42 or 46, IS_MOBILE and 14 or 15)
-	statusPill.Position = UDim2.new(1, IS_MOBILE and -68 or -76, 0, IS_MOBILE and 9 or 11)
+	statusPill.Position = UDim2.new(1, IS_MOBILE and -68 or -76, 0, IS_MOBILE and 10 or 11)
 	statusPill.BackgroundColor3 = C.card
 	statusPill.BorderSizePixel = 0
 	statusPill.ZIndex = 6
@@ -1027,7 +701,6 @@ local function createPacketLagGUI()
 	statusDot.ZIndex = 7
 	statusDot.Parent = statusPill
 	guiCorner(statusDot, 3)
-	PLUI.statusDot = statusDot
 
 	local statusText = Instance.new("TextLabel")
 	statusText.Name = "StatusLabel"
@@ -1041,12 +714,11 @@ local function createPacketLagGUI()
 	statusText.TextXAlignment = Enum.TextXAlignment.Left
 	statusText.ZIndex = 7
 	statusText.Parent = statusPill
-	PLUI.statusText = statusText
 
 	local minBtn = Instance.new("TextButton")
 	minBtn.Name = "CollapseButton"
 	minBtn.Size = UDim2.fromOffset(IS_MOBILE and 18 or 22, IS_MOBILE and 18 or 22)
-	minBtn.Position = UDim2.new(1, IS_MOBILE and -24 or -28, 0, IS_MOBILE and 8 or 8)
+	minBtn.Position = UDim2.new(1, IS_MOBILE and -24 or -28, 0, 8)
 	minBtn.BackgroundColor3 = C.card
 	minBtn.BorderSizePixel = 0
 	minBtn.Text = "−"
@@ -1058,7 +730,6 @@ local function createPacketLagGUI()
 	minBtn.Parent = header
 	guiCorner(minBtn, 6)
 	guiStroke(minBtn, C.stroke, 0.7, 0.6)
-	PLUI.minBtn = minBtn
 
 	minBtn.MouseEnter:Connect(function()
 		tween(minBtn, { BackgroundColor3 = C.purpleDeep }, 0.1)
@@ -1077,332 +748,18 @@ local function createPacketLagGUI()
 	headerAccent.ZIndex = 5
 	headerAccent.Parent = main
 
-	----------------------------------------------------------------
-	-- Scrolling content
-	----------------------------------------------------------------
-	local scroll = Instance.new("ScrollingFrame")
-	scroll.Name = "TabContentContainer"
-	scroll.Size = UDim2.new(1, -16, 1, IS_MOBILE and -108 or -120)
-	scroll.Position = UDim2.new(0, 8, 0, IS_MOBILE and 42 or 48)
-	scroll.BackgroundTransparency = 1
-	scroll.BorderSizePixel = 0
-	scroll.ScrollBarThickness = 2
-	scroll.ScrollBarImageColor3 = C.purple
-	scroll.ScrollBarImageTransparency = 0.4
-	scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
-	scroll.ZIndex = 3
-	scroll.Parent = main
-	PLUI.tabContainer = scroll
-
-	local listLayout = Instance.new("UIListLayout")
-	listLayout.Padding = UDim.new(0, IS_MOBILE and 5 or 7)
-	listLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	listLayout.Parent = scroll
-
-	local listPad = Instance.new("UIPadding")
-	listPad.PaddingTop = UDim.new(0, 4)
-	listPad.PaddingBottom = UDim.new(0, 10)
-	listPad.PaddingRight = UDim.new(0, 2)
-	listPad.Parent = scroll
-
-	local function makeCard(name, height, order)
-		local card = Instance.new("Frame")
-		card.Name = name
-		card.Size = UDim2.new(1, 0, 0, height or (IS_MOBILE and 32 or 36))
-		card.BackgroundColor3 = C.card
-		card.BackgroundTransparency = 0.28
-		card.BorderSizePixel = 0
-		card.LayoutOrder = order or 0
-		card.ZIndex = 4
-		card.Parent = scroll
-		guiCorner(card, IS_MOBILE and 7 or 8)
-		guiStroke(card, C.stroke, 0.8, 0.6)
-		return card
-	end
-
-	----------------------------------------------------------------
-	-- 1. Power
-	----------------------------------------------------------------
-	local powerCard = makeCard("PowerCard", IS_MOBILE and 32 or 36, 1)
-
-	local powerLbl = Instance.new("TextLabel")
-	powerLbl.Size = UDim2.new(0, 48, 1, 0)
-	powerLbl.Position = UDim2.new(0, 10, 0, 0)
-	powerLbl.BackgroundTransparency = 1
-	powerLbl.Text = "POWER"
-	powerLbl.TextColor3 = C.text
-	powerLbl.Font = Enum.Font.GothamBold
-	powerLbl.TextSize = IS_MOBILE and 9 or 10
-	powerLbl.TextXAlignment = Enum.TextXAlignment.Left
-	powerLbl.ZIndex = 5
-	powerLbl.Parent = powerCard
-
-	local powerBox = Instance.new("Frame")
-	powerBox.Size = UDim2.fromOffset(IS_MOBILE and 90 or 100, IS_MOBILE and 18 or 20)
-	powerBox.Position = UDim2.new(1, IS_MOBILE and -98 or -108, 0.5, IS_MOBILE and -9 or -10)
-	powerBox.BackgroundColor3 = C.chip
-	powerBox.BorderSizePixel = 0
-	powerBox.ZIndex = 5
-	powerBox.Parent = powerCard
-	guiCorner(powerBox, 6)
-	guiStroke(powerBox, C.stroke, 0.7, 0.65)
-
-	local minusBtn = Instance.new("TextButton")
-	minusBtn.Size = UDim2.fromOffset(22, IS_MOBILE and 18 or 20)
-	minusBtn.BackgroundTransparency = 1
-	minusBtn.Text = "−"
-	minusBtn.TextColor3 = C.textDim
-	minusBtn.Font = Enum.Font.GothamBold
-	minusBtn.TextSize = 14
-	minusBtn.AutoButtonColor = false
-	minusBtn.ZIndex = 6
-	minusBtn.Parent = powerBox
-	minusBtn.MouseButton1Click:Connect(function()
-		playSfx("Click")
-		Config.Power = math.max(1, Config.Power - 1000)
-		if PLUI.powerValue then PLUI.powerValue.Text = tostring(Config.Power) end
-		if PLState.running then
-			stopLagging()
-			startLagging(intensityFromPower(Config.Power))
-			refreshCFrameState()
-		end
-		saveConfig()
-	end)
-
-	local powerVal = Instance.new("TextBox")
-	powerVal.Size = UDim2.new(1, -44, 1, 0)
-	powerVal.Position = UDim2.fromOffset(22, 0)
-	powerVal.BackgroundTransparency = 1
-	powerVal.Text = tostring(Config.Power)
-	powerVal.TextColor3 = C.white
-	powerVal.Font = Enum.Font.GothamBlack
-	powerVal.TextSize = IS_MOBILE and 10 or 11
-	powerVal.TextXAlignment = Enum.TextXAlignment.Center
-	powerVal.ClearTextOnFocus = false
-	powerVal.ZIndex = 6
-	powerVal.Parent = powerBox
-	PLUI.powerValue = powerVal
-
-	powerVal.FocusLost:Connect(function()
-		local num = tonumber(powerVal.Text)
-		if num then
-			num = math.clamp(math.floor(num), 1, 100000)
-			Config.Power = num
-			powerVal.Text = tostring(num)
-			if PLState.running then
-				stopLagging()
-				startLagging(intensityFromPower(Config.Power))
-				refreshCFrameState()
-			end
-			saveConfig()
-		else
-			powerVal.Text = tostring(Config.Power)
-		end
-	end)
-
-	local plusBtn = Instance.new("TextButton")
-	plusBtn.Size = UDim2.fromOffset(22, IS_MOBILE and 18 or 20)
-	plusBtn.Position = UDim2.new(1, -22, 0, 0)
-	plusBtn.BackgroundTransparency = 1
-	plusBtn.Text = "+"
-	plusBtn.TextColor3 = C.textDim
-	plusBtn.Font = Enum.Font.GothamBold
-	plusBtn.TextSize = 14
-	plusBtn.AutoButtonColor = false
-	plusBtn.ZIndex = 6
-	plusBtn.Parent = powerBox
-	plusBtn.MouseButton1Click:Connect(function()
-		playSfx("Click")
-		Config.Power = math.min(100000, Config.Power + 1000)
-		if PLUI.powerValue then PLUI.powerValue.Text = tostring(Config.Power) end
-		if PLState.running then
-			stopLagging()
-			startLagging(intensityFromPower(Config.Power))
-			refreshCFrameState()
-		end
-		saveConfig()
-	end)
-
-	----------------------------------------------------------------
-	-- 2. Keybind
-	----------------------------------------------------------------
-	local hotkeyRow = makeCard("HotkeyRow", IS_MOBILE and 32 or 36, 2)
-
-	local hotkeyLbl = Instance.new("TextLabel")
-	hotkeyLbl.Size = UDim2.new(0, 54, 1, 0)
-	hotkeyLbl.Position = UDim2.new(0, 10, 0, 0)
-	hotkeyLbl.BackgroundTransparency = 1
-	hotkeyLbl.Text = "KEYBIND"
-	hotkeyLbl.TextColor3 = C.text
-	hotkeyLbl.Font = Enum.Font.GothamBold
-	hotkeyLbl.TextSize = IS_MOBILE and 9 or 10
-	hotkeyLbl.TextXAlignment = Enum.TextXAlignment.Left
-	hotkeyLbl.ZIndex = 5
-	hotkeyLbl.Parent = hotkeyRow
-
-	local hotkeyBtn = Instance.new("TextButton")
-	hotkeyBtn.Size = UDim2.fromOffset(IS_MOBILE and 50 or 56, IS_MOBILE and 18 or 20)
-	hotkeyBtn.Position = UDim2.new(1, IS_MOBILE and -58 or -66, 0.5, IS_MOBILE and -9 or -10)
-	hotkeyBtn.BackgroundColor3 = C.chip
-	hotkeyBtn.BorderSizePixel = 0
-	hotkeyBtn.Text = prettyKeyName(Enum.KeyCode[Config.Keybind] or Enum.KeyCode.G)
-	hotkeyBtn.TextColor3 = C.text
-	hotkeyBtn.Font = Enum.Font.GothamBold
-	hotkeyBtn.TextSize = IS_MOBILE and 10 or 11
-	hotkeyBtn.AutoButtonColor = false
-	hotkeyBtn.ZIndex = 5
-	hotkeyBtn.Parent = hotkeyRow
-	guiCorner(hotkeyBtn, 6)
-	guiStroke(hotkeyBtn, C.stroke, 0.8, 0.55)
-	PLUI.hotkeyBtn = hotkeyBtn
-
-	hotkeyBtn.MouseButton1Click:Connect(function()
-		playSfx("Keybind")
-		startKeyListen(hotkeyBtn, function(nk)
-			Config.Keybind = nk.Name
-			hotkeyBtn.Text = prettyKeyName(nk)
-			saveConfig()
-		end)
-	end)
-
-	----------------------------------------------------------------
-	-- 3. CFrame Walk toggle
-	----------------------------------------------------------------
-	local cfCard = makeCard("CFrameCard", IS_MOBILE and 32 or 36, 3)
-
-	local cfLbl = Instance.new("TextLabel")
-	cfLbl.Size = UDim2.new(1, -70, 1, 0)
-	cfLbl.Position = UDim2.new(0, 10, 0, 0)
-	cfLbl.BackgroundTransparency = 1
-	cfLbl.Text = "CFRAME WALK"
-	cfLbl.TextColor3 = C.text
-	cfLbl.Font = Enum.Font.GothamBold
-	cfLbl.TextSize = IS_MOBILE and 9 or 10
-	cfLbl.TextXAlignment = Enum.TextXAlignment.Left
-	cfLbl.ZIndex = 5
-	cfLbl.Parent = cfCard
-
-	local cfToggle = Instance.new("TextButton")
-	cfToggle.Size = UDim2.fromOffset(IS_MOBILE and 44 or 50, IS_MOBILE and 18 or 20)
-	cfToggle.Position = UDim2.new(1, IS_MOBILE and -52 or -58, 0.5, IS_MOBILE and -9 or -10)
-	cfToggle.BackgroundColor3 = cframeEnabled and C.purple or C.chip
-	cfToggle.BorderSizePixel = 0
-	cfToggle.Text = cframeEnabled and "ON" or "OFF"
-	cfToggle.TextColor3 = cframeEnabled and Color3.fromRGB(20, 22, 28) or C.textDim
-	cfToggle.Font = Enum.Font.GothamBold
-	cfToggle.TextSize = IS_MOBILE and 9 or 10
-	cfToggle.AutoButtonColor = false
-	cfToggle.ZIndex = 5
-	cfToggle.Parent = cfCard
-	guiCorner(cfToggle, 6)
-	guiStroke(cfToggle, C.stroke, 0.7, 0.6)
-	PLUI.cfToggle = cfToggle
-	PLUI.cfToggleText = cfToggle
-
-	cfToggle.MouseButton1Click:Connect(function()
-		playSfx("Click")
-		cframeEnabled = not cframeEnabled
-		Config.CFrameOn = cframeEnabled
-		cfToggle.Text = cframeEnabled and "ON" or "OFF"
-		cfToggle.TextColor3 = cframeEnabled and Color3.fromRGB(20, 22, 28) or C.textDim
-		tween(cfToggle, { BackgroundColor3 = cframeEnabled and C.purple or C.chip }, 0.12)
-		refreshCFrameState()
-		saveConfig()
-	end)
-
-	----------------------------------------------------------------
-	-- 4. CFrame Studs / Delay
-	----------------------------------------------------------------
-	local cfValsCard = makeCard("CFrameValsCard", IS_MOBILE and 32 or 36, 4)
-
-	local studsLbl = Instance.new("TextLabel")
-	studsLbl.Size = UDim2.fromOffset(32, IS_MOBILE and 32 or 36)
-	studsLbl.Position = UDim2.fromOffset(8, 0)
-	studsLbl.BackgroundTransparency = 1
-	studsLbl.Text = "Studs"
-	studsLbl.TextColor3 = C.textDim
-	studsLbl.Font = Enum.Font.GothamBold
-	studsLbl.TextSize = IS_MOBILE and 8 or 9
-	studsLbl.TextXAlignment = Enum.TextXAlignment.Left
-	studsLbl.TextYAlignment = Enum.TextYAlignment.Center
-	studsLbl.ZIndex = 5
-	studsLbl.Parent = cfValsCard
-
-	local studsBox = Instance.new("TextBox")
-	studsBox.Size = UDim2.fromOffset(36, IS_MOBILE and 18 or 20)
-	studsBox.Position = UDim2.fromOffset(40, IS_MOBILE and 7 or 8)
-	studsBox.BackgroundColor3 = C.chip
-	studsBox.BorderSizePixel = 0
-	studsBox.Text = tostring(cframeStuds)
-	studsBox.TextColor3 = C.white
-	studsBox.Font = Enum.Font.GothamBold
-	studsBox.TextSize = IS_MOBILE and 10 or 11
-	studsBox.TextXAlignment = Enum.TextXAlignment.Center
-	studsBox.ClearTextOnFocus = false
-	studsBox.ZIndex = 5
-	studsBox.Parent = cfValsCard
-	guiCorner(studsBox, 5)
-	PLUI.cfStudsBox = studsBox
-
-	studsBox.FocusLost:Connect(function()
-		local v = tonumber(studsBox.Text)
-		if v then
-			cframeStuds = math.clamp(tonumber(string.format("%.2f", v)), 0.1, 100)
-			studsBox.Text = tostring(cframeStuds)
-			Config.CFrameStuds = cframeStuds
-			saveConfig()
-		else
-			studsBox.Text = tostring(cframeStuds)
-		end
-	end)
-
-	local delayLbl = Instance.new("TextLabel")
-	delayLbl.Size = UDim2.fromOffset(32, IS_MOBILE and 32 or 36)
-	delayLbl.Position = UDim2.fromOffset(82, 0)
-	delayLbl.BackgroundTransparency = 1
-	delayLbl.Text = "Delay"
-	delayLbl.TextColor3 = C.textDim
-	delayLbl.Font = Enum.Font.GothamBold
-	delayLbl.TextSize = IS_MOBILE and 8 or 9
-	delayLbl.TextXAlignment = Enum.TextXAlignment.Left
-	delayLbl.TextYAlignment = Enum.TextYAlignment.Center
-	delayLbl.ZIndex = 5
-	delayLbl.Parent = cfValsCard
-
-	local delayBox = Instance.new("TextBox")
-	delayBox.Size = UDim2.fromOffset(36, IS_MOBILE and 18 or 20)
-	delayBox.Position = UDim2.fromOffset(114, IS_MOBILE and 7 or 8)
-	delayBox.BackgroundColor3 = C.chip
-	delayBox.BorderSizePixel = 0
-	delayBox.Text = tostring(cframeDelay)
-	delayBox.TextColor3 = C.white
-	delayBox.Font = Enum.Font.GothamBold
-	delayBox.TextSize = IS_MOBILE and 10 or 11
-	delayBox.TextXAlignment = Enum.TextXAlignment.Center
-	delayBox.ClearTextOnFocus = false
-	delayBox.ZIndex = 5
-	delayBox.Parent = cfValsCard
-	guiCorner(delayBox, 5)
-	PLUI.cfDelayBox = delayBox
-
-	delayBox.FocusLost:Connect(function()
-		local v = tonumber(delayBox.Text)
-		if v then
-			cframeDelay = math.clamp(tonumber(string.format("%.3f", v)), 0.01, 2)
-			delayBox.Text = tostring(cframeDelay)
-			Config.CFrameDelay = cframeDelay
-			saveConfig()
-		else
-			delayBox.Text = tostring(cframeDelay)
-		end
-	end)
-
-	----------------------------------------------------------------
-	-- 5. Auto Steal
-	----------------------------------------------------------------
-	local stealCard = makeCard("AutoStealCard", IS_MOBILE and 32 or 36, 5)
+	-- Auto Steal card
+	local stealCard = Instance.new("Frame")
+	stealCard.Name = "AutoStealCard"
+	stealCard.Size = UDim2.new(1, -16, 0, IS_MOBILE and 32 or 36)
+	stealCard.Position = UDim2.new(0, 8, 0, IS_MOBILE and 42 or 48)
+	stealCard.BackgroundColor3 = C.card
+	stealCard.BackgroundTransparency = 0.28
+	stealCard.BorderSizePixel = 0
+	stealCard.ZIndex = 4
+	stealCard.Parent = main
+	guiCorner(stealCard, IS_MOBILE and 7 or 8)
+	guiStroke(stealCard, C.stroke, 0.8, 0.6)
 
 	local stealLbl = Instance.new("TextLabel")
 	stealLbl.Size = UDim2.new(1, -70, 1, 0)
@@ -1419,10 +776,10 @@ local function createPacketLagGUI()
 	local stealToggle = Instance.new("TextButton")
 	stealToggle.Size = UDim2.fromOffset(IS_MOBILE and 44 or 50, IS_MOBILE and 18 or 20)
 	stealToggle.Position = UDim2.new(1, IS_MOBILE and -52 or -58, 0.5, IS_MOBILE and -9 or -10)
-	stealToggle.BackgroundColor3 = Steal.AutoStealEnabled and C.purple or C.chip
+	stealToggle.BackgroundColor3 = C.chip
 	stealToggle.BorderSizePixel = 0
-	stealToggle.Text = Steal.AutoStealEnabled and "ON" or "OFF"
-	stealToggle.TextColor3 = Steal.AutoStealEnabled and Color3.fromRGB(20, 22, 28) or C.textDim
+	stealToggle.Text = "OFF"
+	stealToggle.TextColor3 = C.textDim
 	stealToggle.Font = Enum.Font.GothamBold
 	stealToggle.TextSize = IS_MOBILE and 9 or 10
 	stealToggle.AutoButtonColor = false
@@ -1430,11 +787,19 @@ local function createPacketLagGUI()
 	stealToggle.Parent = stealCard
 	guiCorner(stealToggle, 6)
 	guiStroke(stealToggle, C.stroke, 0.7, 0.6)
-	PLUI.stealToggle = stealToggle
-	PLUI.stealToggleText = stealToggle
+
+	local function refreshToggle()
+		local on = Steal.AutoStealEnabled
+		stealToggle.Text = on and "ON" or "OFF"
+		stealToggle.TextColor3 = on and Color3.fromRGB(20, 22, 28) or C.textDim
+		tween(stealToggle, { BackgroundColor3 = on and C.purple or C.chip }, 0.12)
+		statusText.Text = on and "ACTIVE" or "IDLE"
+		tween(statusText, { TextColor3 = on and C.green or C.textDim }, 0.18)
+		tween(statusDot, { BackgroundColor3 = on and C.green or C.textMuted }, 0.18)
+	end
 
 	stealToggle.MouseButton1Click:Connect(function()
-		playSfx("Click")
+		playClick()
 		if Steal.AutoStealEnabled then
 			disableGrab()
 			showStealBar(false)
@@ -1442,56 +807,10 @@ local function createPacketLagGUI()
 			enableGrab()
 			showStealBar(true)
 		end
-		stealToggle.Text = Steal.AutoStealEnabled and "ON" or "OFF"
-		stealToggle.TextColor3 = Steal.AutoStealEnabled and Color3.fromRGB(20, 22, 28) or C.textDim
-		tween(stealToggle, { BackgroundColor3 = Steal.AutoStealEnabled and C.purple or C.chip }, 0.12)
+		refreshToggle()
 	end)
 
-	----------------------------------------------------------------
-	-- Activate button
-	----------------------------------------------------------------
-	local activateBtn = Instance.new("TextButton")
-	activateBtn.Name = "ActivateButton"
-	activateBtn.Size = UDim2.new(1, -16, 0, IS_MOBILE and 28 or 30)
-	activateBtn.Position = UDim2.new(0, 8, 1, IS_MOBILE and -36 or -40)
-	activateBtn.BackgroundColor3 = C.purple
-	activateBtn.BorderSizePixel = 0
-	activateBtn.Text = "ACTIVATE"
-	activateBtn.TextColor3 = Color3.fromRGB(20, 22, 28)
-	activateBtn.Font = Enum.Font.GothamBlack
-	activateBtn.TextSize = IS_MOBILE and 11 or 12
-	activateBtn.AutoButtonColor = false
-	activateBtn.ZIndex = 8
-	activateBtn.Parent = main
-	guiCorner(activateBtn, 8)
-	guiStroke(activateBtn, C.purpleLite, 0.9, 0.45)
-
-	local activateGradient = Instance.new("UIGradient")
-	activateGradient.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, C.purpleLite),
-		ColorSequenceKeypoint.new(1, C.purpleDeep),
-	})
-	activateGradient.Parent = activateBtn
-	PLUI.activateBtn = activateBtn
-
-	activateBtn.MouseEnter:Connect(function()
-		if not PLState.running then
-			tween(activateBtn, { BackgroundColor3 = C.purpleLite }, 0.1)
-		else
-			tween(activateBtn, { BackgroundColor3 = Color3.fromRGB(255, 110, 130) }, 0.1)
-		end
-	end)
-	activateBtn.MouseLeave:Connect(function()
-		tween(activateBtn, { BackgroundColor3 = PLState.running and C.red or C.purple }, 0.1)
-	end)
-	activateBtn.MouseButton1Click:Connect(function()
-		playSfx("Click")
-		togglePacketLag()
-	end)
-
-	----------------------------------------------------------------
-	-- Drag + Collapse
-	----------------------------------------------------------------
+	-- Drag + collapse
 	do
 		local dragging = false
 		local dragStartPos, startGuiPos, dragInput
@@ -1534,16 +853,13 @@ local function createPacketLagGUI()
 		end)
 
 		local function toggleCollapse()
-			PLState.collapsed = not PLState.collapsed
-			local targetSize = PLState.collapsed
+			collapsed = not collapsed
+			local targetSize = collapsed
 				and UDim2.fromOffset(MINI_W, MINI_H)
 				or UDim2.fromOffset(FULL_W, FULL_H)
 			tween(main, { Size = targetSize }, 0.25, Enum.EasingStyle.Quint)
-			scroll.Visible = not PLState.collapsed
-			activateBtn.Visible = not PLState.collapsed
-			if minBtn then
-				minBtn.Text = PLState.collapsed and "+" or "−"
-			end
+			stealCard.Visible = not collapsed
+			minBtn.Text = collapsed and "+" or "−"
 		end
 
 		header.MouseButton1Click:Connect(function()
@@ -1553,33 +869,17 @@ local function createPacketLagGUI()
 		minBtn.MouseButton1Click:Connect(toggleCollapse)
 	end
 
-	----------------------------------------------------------------
-	-- Hotkey toggle
-	----------------------------------------------------------------
-	local packetLagKeyConn = UIS.InputBegan:Connect(function(input, gp)
-		if gp or KeyListen.active then return end
-		if _G.VYNXPacketGen ~= GEN then return end
-		if input.KeyCode.Name == Config.Keybind then
-			playSfx("Toggle")
-			togglePacketLag()
-		end
-	end)
-
+	-- Cleanup when the GUI is removed
 	bg.AncestryChanged:Connect(function()
 		if not bg.Parent then
-			stopLagging()
-			stopCFrame()
 			stopAutoSteal()
-			pcall(function() packetLagKeyConn:Disconnect() end)
 		end
 	end)
 
-	-- Gen kill if reloaded
+	-- Gen kill if the script is run again
 	task.spawn(function()
 		while task.wait(1) do
 			if _G.VYNXPacketGen ~= GEN then
-				stopLagging()
-				stopCFrame()
 				stopAutoSteal()
 				pcall(function() bg:Destroy() end)
 				pcall(function() StealBarGui:Destroy() end)
@@ -1588,29 +888,12 @@ local function createPacketLagGUI()
 		end
 	end)
 
-	-- Character respawn
-	LP.CharacterAdded:Connect(function()
-		task.wait(1)
-		if PLState.running then
-			stopLagging()
-			task.wait(0.2)
-			startLagging(intensityFromPower(Config.Power))
-		end
-		task.wait(0.3)
-		refreshCFrameState()
-	end)
-
 	-- Init from config
-	if Config.Enabled then
-		setEnabled(true)
-	end
 	if Config.AutoStealOn then
 		enableGrab()
 		showStealBar(true)
 	end
-
-	updateUI()
-	print("[АТБ Nigga] Packet Lagger loaded  |  gen=" .. tostring(GEN) .. "  parent=" .. tostring(bg.Parent and bg.Parent.Name))
+	refreshToggle()
 end
 
-createPacketLagGUI()
+createGUI()
